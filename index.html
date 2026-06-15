@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeLink+ | Smart Emergency Healthcare Resource Management</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet.js Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <img src="{{ url_for('static', filename='logo.jpg') }}" alt="LifeLink+" class="brand-logo">
+                <span>LifeLink<span class="plus-symbol">+</span></span>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="#" class="menu-item active" data-view="dashboard">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span data-translate="menu_dashboard">Dashboard</span>
+                </a>
+                <a href="#" class="menu-item" data-view="blood-network">
+                    <i class="fa-solid fa-droplet"></i>
+                    <span data-translate="menu_blood">Blood Network</span>
+                </a>
+                <a href="#" class="menu-item" data-view="blood-transport">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span data-translate="menu_transport">Blood Transport</span>
+                </a>
+                <a href="#" class="menu-item" data-view="bed-tracker">
+                    <i class="fa-solid fa-bed-pulse"></i>
+                    <span data-translate="menu_beds">Bed Availability</span>
+                </a>
+                <a href="#" class="menu-item" data-view="ambulance-tracker">
+                    <i class="fa-solid fa-truck-medical"></i>
+                    <span data-translate="menu_ambulances">Ambulance Tracking</span>
+                </a>
+                <a href="#" class="menu-item" data-view="equipment">
+                    <i class="fa-solid fa-toolbox"></i>
+                    <span data-translate="menu_equipment">Medical Equipment</span>
+                </a>
+                <a href="#" class="menu-item" data-view="community">
+                    <i class="fa-solid fa-hand-holding-heart"></i>
+                    <span data-translate="menu_community">Community & Camps</span>
+                </a>
+                <a href="#" class="menu-item" data-view="health-card">
+                    <i class="fa-solid fa-id-card"></i>
+                    <span data-translate="menu_healthcard">Digital Health Card</span>
+                </a>
+                <a href="#" class="menu-item disaster-menu-btn" data-view="disaster-mode">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span data-translate="menu_disaster">Disaster Mode</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar"><i class="fa-solid fa-user-doctor"></i></div>
+                    <div class="user-info">
+                        <h4>Dr. Amara Rao</h4>
+                        <p>City Gen Hospital</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Persistent Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <h2 id="view-title" data-translate="dashboard_title">Emergency Control Room</h2>
+                    <p class="current-time-text" id="live-timer">Mon, 15 Jun 2026, 10:35 AM</p>
+                </div>
+                <div class="header-right">
+                    <!-- Multilingual Selection -->
+                    <div class="lang-selector">
+                        <i class="fa-solid fa-language"></i>
+                        <select id="language-select">
+                            <option value="en">English</option>
+                            <option value="te">తెలుగు (Telugu)</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                            <option value="ta">தமிழ் (Tamil)</option>
+                        </select>
+                    </div>
+                    <!-- Theme Toggle -->
+                    <button class="header-btn theme-toggle-btn" id="theme-toggle" title="Toggle Light/Dark Mode">
+                        <i class="fa-solid fa-sun" id="theme-icon"></i>
+                    </button>
+                    <!-- Voice command microphone -->
+                    <button class="header-btn voice-btn" id="voice-trigger" title="Voice commands">
+                        <i class="fa-solid fa-microphone"></i>
+                        <span class="pulse-ring"></span>
+                    </button>
+                    <!-- Notifications -->
+                    <div class="notification-dropdown">
+                        <button class="header-btn" id="noti-bell">
+                            <i class="fa-solid fa-bell"></i>
+                            <span class="badge" id="noti-count">3</span>
+                        </button>
+                        <div class="dropdown-content" id="noti-dropdown-list">
+                            <div class="dropdown-header">
+                                <h4 data-translate="notifications">Notifications</h4>
+                                <a href="#" id="clear-noti" data-translate="clear_all">Clear All</a>
+                            </div>
+                            <div class="dropdown-items" id="noti-list-container">
+                                <!-- Dynamic notifications inject here -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- SOS Panic Button -->
+                    <button class="sos-btn" id="global-sos-btn">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>SOS</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area (Views are toggled dynamically) -->
+            <div class="view-panel active" id="view-dashboard">
+                <!-- Top Metrics Row -->
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-icon blood"><i class="fa-solid fa-droplet"></i></div>
+                        <div class="metric-data">
+                            <h3 id="stat-donors">1,424</h3>
+                            <p data-translate="stat_donors_label">Registered Donors</p>
+                        </div>
+                        <span class="trend positive"><i class="fa-solid fa-arrow-trend-up"></i> +12%</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon beds"><i class="fa-solid fa-bed-pulse"></i></div>
+                        <div class="metric-data">
+                            <h3 id="stat-beds">32 / 120</h3>
+                            <p data-translate="stat_beds_label">ICU Beds Free</p>
+                        </div>
+                        <span class="trend negative"><i class="fa-solid fa-arrow-trend-down"></i> Critical</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon ambulance"><i class="fa-solid fa-truck-medical"></i></div>
+                        <div class="metric-data">
+                            <h3 id="stat-ambulances">14</h3>
+                            <p data-translate="stat_ambulances_label">Active Ambulances</p>
+                        </div>
+                        <span class="trend neutral">9 Available</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon response"><i class="fa-solid fa-clock"></i></div>
+                        <div class="metric-data">
+                            <h3 id="stat-time">8.4 mins</h3>
+                            <p data-translate="stat_time_label">Avg Response Time</p>
+                        </div>
+                        <span class="trend positive"><i class="fa-solid fa-arrow-trend-down"></i> -1.2m</span>
+                    </div>
+                </div>
+
+                <!-- Mid-row: Quick Broadcast / AI Shortage Prediction -->
+                <div class="dashboard-main-row">
+                    <!-- Live Emergency Board -->
+                    <div class="dashboard-card glass large-card">
+                        <div class="card-header">
+                            <h3 data-translate="emergency_feed_title">Live Emergency Broadcasts</h3>
+                            <button class="action-btn" id="new-broadcast-btn"><i class="fa-solid fa-plus"></i> <span data-translate="create_request_btn">New Broadcast</span></button>
+                        </div>
+                        <div class="card-body">
+                            <div class="broadcast-feed" id="live-broadcast-feed">
+                                <!-- Dynamic emergency feeds go here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Predictive Analytics -->
+                    <div class="dashboard-card glass">
+                        <div class="card-header">
+                            <h3 data-translate="ai_predictions">AI Demand Prediction (24h)</h3>
+                            <span class="ai-badge"><i class="fa-solid fa-brain"></i> AI Active</span>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="predictionChart" style="max-height: 220px;"></canvas>
+                            <div class="prediction-insights">
+                                <p class="insight-item warning"><i class="fa-solid fa-circle-exclamation"></i> <strong>Oxygen Cylinder Shortage</strong> predicted in 8 hours at South Block.</p>
+                                <p class="insight-item safe"><i class="fa-solid fa-circle-check"></i> Blood stock level sufficient for mass demands.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom row: Quick Resource Grid -->
+                <div class="dashboard-sub-row">
+                    <div class="dashboard-card glass">
+                        <div class="card-header">
+                            <h3 data-translate="blood_stock_title">Blood Bank Stock levels</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="blood-stocks-grid">
+                                <div class="blood-stock-indicator green">
+                                    <span class="blood-type">O+</span>
+                                    <div class="stock-progress-bar"><div class="progress" style="width: 85%"></div></div>
+                                    <span class="stock-desc">Sufficient (85%)</span>
+                                </div>
+                                <div class="blood-stock-indicator yellow">
+                                    <span class="blood-type">A-</span>
+                                    <div class="stock-progress-bar"><div class="progress" style="width: 42%"></div></div>
+                                    <span class="stock-desc">Low (42%)</span>
+                                </div>
+                                <div class="blood-stock-indicator red">
+                                    <span class="blood-type">O-</span>
+                                    <div class="stock-progress-bar"><div class="progress" style="width: 12%"></div></div>
+                                    <span class="stock-desc">Critical (12%)</span>
+                                </div>
+                                <div class="blood-stock-indicator green">
+                                    <span class="blood-type">AB+</span>
+                                    <div class="stock-progress-bar"><div class="progress" style="width: 90%"></div></div>
+                                    <span class="stock-desc">Sufficient (90%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card glass">
+                        <div class="card-header">
+                            <h3 data-translate="hospital_bed_summary">Resource Share Hub</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="sharing-requests-list">
+                                <div class="share-item">
+                                    <div class="share-info">
+                                        <strong>Defibrillator Request</strong>
+                                        <span>From Metro Care (1.2 km away)</span>
+                                    </div>
+                                    <div class="share-actions">
+                                        <button class="btn-sm btn-outline" onclick="approveShare(this)">Approve</button>
+                                    </div>
+                                </div>
+                                <div class="share-item">
+                                    <div class="share-info">
+                                        <strong>2 Units B+ Blood</strong>
+                                        <span>From City Red Cross (3.0 km away)</span>
+                                    </div>
+                                    <div class="share-actions">
+                                        <button class="btn-sm btn-outline" onclick="approveShare(this)">Approve</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Blood Network -->
+            <div class="view-panel" id="view-blood-network">
+                <div class="two-column-layout">
+                    <div class="left-panel glass">
+                        <div class="panel-section">
+                            <h3 data-translate="search_donors">Search Blood Donors</h3>
+                            <div class="search-form">
+                                <div class="form-group">
+                                    <label for="search-blood-group" data-translate="blood_group">Blood Group</label>
+                                    <select id="search-blood-group" class="form-control">
+                                        <option value="ALL">All Groups</option>
+                                        <option value="O-">O- (Rare / Urgent)</option>
+                                        <option value="O+">O+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="A+">A+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="AB-">AB- (Rare)</option>
+                                        <option value="AB+">AB+</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="search-radius" data-translate="radius">Search Radius</label>
+                                    <select id="search-radius" class="form-control">
+                                        <option value="5">Within 5 km</option>
+                                        <option value="10">Within 10 km</option>
+                                        <option value="25">Within 25 km</option>
+                                    </select>
+                                </div>
+                                <button class="btn-primary w-100" id="btn-find-donors"><i class="fa-solid fa-magnifying-glass"></i> <span data-translate="find_donors_btn">Find Nearest Donors</span></button>
+                            </div>
+                        </div>
+
+                        <div class="panel-section border-top">
+                            <div class="section-header">
+                                <h3 data-translate="register_donor">Register Voluntary Donor</h3>
+                            </div>
+                            <form id="donor-registration-form" class="donor-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="donor-name" data-translate="name">Full Name</label>
+                                        <input type="text" id="donor-name" class="form-control" placeholder="John Doe" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="donor-bg" data-translate="blood_group">Blood Group</label>
+                                        <select id="donor-bg" class="form-control" required>
+                                            <option value="O-">O-</option>
+                                            <option value="O+">O+</option>
+                                            <option value="A-">A-</option>
+                                            <option value="A+">A+</option>
+                                            <option value="B-">B-</option>
+                                            <option value="B+">B+</option>
+                                            <option value="AB-">AB-</option>
+                                            <option value="AB+">AB+</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="donor-phone" data-translate="phone">Mobile Number</label>
+                                        <input type="tel" id="donor-phone" class="form-control" placeholder="9876543210" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="donor-email">Email ID</label>
+                                        <input type="email" id="donor-email" class="form-control" placeholder="donor@gmail.com" required>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="donor-state">State</label>
+                                        <select id="donor-state" class="form-control" required>
+                                            <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                            <option value="Telangana">Telangana</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="donor-region">District</label>
+                                        <select id="donor-region" class="form-control" required>
+                                            <!-- Dynamically populated -->
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="donor-age" data-translate="age">Age</label>
+                                        <input type="number" id="donor-age" class="form-control" min="18" max="65" placeholder="25" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="donor-gender" data-translate="gender">Gender</label>
+                                        <select id="donor-gender" class="form-control">
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="donor-last-date" data-translate="last_donation">Last Donation Date</label>
+                                        <input type="date" id="donor-last-date" class="form-control">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-secondary w-100"><i class="fa-solid fa-user-plus"></i> <span data-translate="submit_registration">Register Donor</span></button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="right-panel">
+                        <!-- Live Donor Location & Blood bank tracker map -->
+                        <div class="map-card glass">
+                            <div class="map-header">
+                                <span class="map-title"><i class="fa-solid fa-map-location-dot"></i> Live GPS Donor Finder</span>
+                                <span class="map-subtitle">Click donor markers to contact or trigger emergency routing.</span>
+                            </div>
+                            <div id="donor-map" class="map-container"></div>
+                        </div>
+
+                        <!-- Results List -->
+                        <div class="donor-results-card glass">
+                            <h3 data-translate="matching_donors">Matching Available Donors</h3>
+                            <div class="results-table-container">
+                                <table class="results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Blood Group</th>
+                                            <th>Location</th>
+                                            <th>Availability</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="donor-results-body">
+                                        <!-- Dynamic search results populated here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Blood Transport -->
+            <div class="view-panel" id="view-blood-transport">
+                <div class="two-column-layout">
+                    <!-- Dispatch / Monitor Panel -->
+                    <div class="left-panel glass">
+                        <h3>Initiate Blood Shipment</h3>
+                        <p class="section-subtitle">Send urgent blood packages from Blood Bank/Donors directly to target hospital wings.</p>
+                        
+                        <form id="blood-transport-form" class="inventory-form">
+                            <div class="form-group">
+                                <label for="bt-package">Packet ID</label>
+                                <input type="text" id="bt-package" class="form-control" value="BLD-PKG-704" readonly>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="bt-bg">Blood Type</label>
+                                    <select id="bt-bg" class="form-control">
+                                        <option value="O-">O- (Urgent)</option>
+                                        <option value="O+">O+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="A+">A+</option>
+                                        <option value="B+">B+</option>
+                                        <option value="AB-">AB-</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bt-temp">Target Temp</label>
+                                    <input type="text" id="bt-temp" class="form-control" value="2°C - 6°C" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="bt-source">Source Hub</label>
+                                <select id="bt-source" class="form-control">
+                                    <option value="Vijayawada Red Cross Bank">Vijayawada Red Cross Bank</option>
+                                    <option value="City Central Blood Bank">City Central Blood Bank</option>
+                                    <option value="Siddhartha Academy Camp">Siddhartha Academy Camp</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="bt-destination">Destination Hospital</label>
+                                <select id="bt-destination" class="form-control">
+                                    <option value="City General Hospital (You)">City General Hospital (You)</option>
+                                    <option value="Metro Care & Trauma Center">Metro Care & Trauma Center</option>
+                                    <option value="Apex Heart & Lung Institute">Apex Heart & Lung Institute</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary w-100"><i class="fa-solid fa-truck-ramp-box"></i> Dispatch & Track Live</button>
+                        </form>
+                    </div>
+
+                    <!-- Live Transit Map & Sensor logs -->
+                    <div class="right-panel">
+                        <div class="map-card glass">
+                            <div class="map-header">
+                                <span><i class="fa-solid fa-map-location-dot"></i> Live Blood Transportation Map</span>
+                                <span class="badge badge-pulse" style="background: rgba(16, 185, 129, 0.15); color: var(--success);" id="transport-temp-status">Cold Chain: 3.8°C (Optimal)</span>
+                            </div>
+                            <div id="transport-map" class="map-container"></div>
+                        </div>
+
+                        <!-- Active Shipments Table -->
+                        <div class="donor-results-card glass" style="flex: 1;">
+                            <h3>Active Blood Package Shipments</h3>
+                            <div class="results-table-container">
+                                <table class="results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Package ID</th>
+                                            <th>Type</th>
+                                            <th>Route (Source → Destination)</th>
+                                            <th>Temp Sensor</th>
+                                            <th>Status</th>
+                                            <th>ETA</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="transport-results-body">
+                                        <!-- Dynamic shipments go here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Bed Tracker -->
+            <div class="view-panel" id="view-bed-tracker">
+                <div class="two-column-layout">
+                    <!-- Left: Control panel to update beds -->
+                    <div class="left-panel glass">
+                        <h3 data-translate="manage_beds">Hospital Bed Management</h3>
+                        <p class="section-subtitle">Update your hospital's bed availability in real-time. Changes are instantly visible on the public emergency map.</p>
+                        
+                        <div class="bed-controls">
+                            <div class="bed-slider-group">
+                                <div class="slider-header">
+                                    <span><i class="fa-solid fa-bed"></i> ICU Beds Available</span>
+                                    <span class="slider-value" id="icu-val">12</span>
+                                </div>
+                                <input type="range" id="icu-slider" min="0" max="50" value="12" class="range-slider">
+                            </div>
+
+                            <div class="bed-slider-group">
+                                <div class="slider-header">
+                                    <span><i class="fa-solid fa-truck-ramp-box"></i> Emergency Beds Available</span>
+                                    <span class="slider-value" id="emergency-val">4</span>
+                                </div>
+                                <input type="range" id="emergency-slider" min="0" max="30" value="4" class="range-slider">
+                            </div>
+
+                            <div class="bed-slider-group">
+                                <div class="slider-header">
+                                    <span><i class="fa-solid fa-procedures"></i> General Ward Beds Available</span>
+                                    <span class="slider-value" id="general-val">18</span>
+                                </div>
+                                <input type="range" id="general-slider" min="0" max="100" value="18" class="range-slider">
+                            </div>
+
+                            <button class="btn-primary w-100" id="btn-save-beds"><i class="fa-solid fa-rotate"></i> Sync Bed Counts</button>
+                        </div>
+
+                        <!-- Real-time Bed Analytics -->
+                        <div class="panel-section border-top">
+                            <h3 data-translate="occupancy_trends">Live Occupancy Analysis</h3>
+                            <div style="height: 200px; position: relative;">
+                                <canvas id="bedPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Map & Nearest beds locator -->
+                    <div class="right-panel glass">
+                        <h3 data-translate="regional_bed_map">Regional Bed Availability Locator</h3>
+                        <div class="hospital-beds-list" id="hospital-beds-container">
+                            <!-- Dynamic hospital bed status items -->
+                        </div>
+                        <button class="btn-primary w-100" id="btn-register-hospital-modal" style="margin-top: 1rem;"><i class="fa-solid fa-hospital-user"></i> Register New Hospital</button>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Ambulance Tracker -->
+            <div class="view-panel" id="view-ambulance-tracker">
+                <div class="two-column-layout">
+                    <!-- Dispatch Controller -->
+                    <div class="left-panel glass">
+                        <h3 data-translate="dispatch_control">Ambulance Dispatch Controller</h3>
+                        <p class="section-subtitle">Real-time status of ambulances in your sector. Assign new incidents and track transit routes.</p>
+                        
+                        <div class="dispatch-panel">
+                            <button class="btn-primary w-100 mb-3" id="dispatch-ambulance-btn"><i class="fa-solid fa-paper-plane"></i> Dispatch Nearest Ambulance</button>
+                            <div class="ambulance-list" id="ambulance-list-container">
+                                <!-- Dynamic ambulance statuses -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Ambulance Map -->
+                    <div class="right-panel">
+                        <div class="map-card glass">
+                            <div class="map-header">
+                                <span><i class="fa-solid fa-route"></i> Live Ambulance Transit & ETA Tracker</span>
+                                <span class="badge badge-pulse" id="transit-route-status">All Systems Nominal</span>
+                            </div>
+                            <div id="ambulance-map" class="map-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Medical Equipment -->
+            <div class="view-panel" id="view-equipment">
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-icon blood"><i class="fa-solid fa-lungs"></i></div>
+                        <div class="metric-data">
+                            <h3 id="eq-ventilators">4 Available</h3>
+                            <p>Ventilators</p>
+                        </div>
+                        <span class="trend positive">2 Shared</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon response"><i class="fa-solid fa-gas-pump"></i></div>
+                        <div class="metric-data">
+                            <h3 id="eq-oxygen">28 Tanks</h3>
+                            <p>Oxygen Cylinders</p>
+                        </div>
+                        <span class="trend negative">Low Stock</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon ambulance"><i class="fa-solid fa-heart-pulse"></i></div>
+                        <div class="metric-data">
+                            <h3 id="eq-defibs">2 Available</h3>
+                            <p>Defibrillators</p>
+                        </div>
+                        <span class="trend neutral">0 Pending</span>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon beds"><i class="fa-solid fa-wheelchair"></i></div>
+                        <div class="metric-data">
+                            <h3 id="eq-wheelchairs">8 Available</h3>
+                            <p>Wheelchairs</p>
+                        </div>
+                        <span class="trend positive">Perfect</span>
+                    </div>
+                </div>
+
+                <div class="two-column-layout">
+                    <!-- Stock Update forms -->
+                    <div class="left-panel glass">
+                        <h3 data-translate="update_equipment_stock">Update Equipment Inventory</h3>
+                        <form id="equipment-stock-form" class="inventory-form">
+                            <div class="form-group">
+                                <label for="eq-type">Equipment Type</label>
+                                <select id="eq-type" class="form-control">
+                                    <option value="ventilators">Ventilators</option>
+                                    <option value="oxygen">Oxygen Cylinders</option>
+                                    <option value="defibrillators">Defibrillators</option>
+                                    <option value="ecg">ECG Machines</option>
+                                    <option value="wheelchairs">Wheelchairs</option>
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="eq-total">Total Stock</label>
+                                    <input type="number" id="eq-total" class="form-control" min="0" value="10">
+                                </div>
+                                <div class="form-group">
+                                    <label for="eq-available">Available Now</label>
+                                    <input type="number" id="eq-available" class="form-control" min="0" value="4">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary w-100"><i class="fa-solid fa-floppy-disk"></i> Update Inventory</button>
+                        </form>
+                    </div>
+
+                    <!-- Multi hospital sharing requests -->
+                    <div class="right-panel glass">
+                        <h3 data-translate="resource_sharing_center">Multi-Hospital resource Request center</h3>
+                        <p class="section-subtitle">Request emergency items from partner hospitals in the LifeLink+ Network.</p>
+                        
+                        <div class="share-request-form mb-4">
+                            <div class="form-row">
+                                <div class="form-group w-50">
+                                    <label for="share-req-item">Resource Needed</label>
+                                    <input type="text" id="share-req-item" class="form-control" placeholder="e.g. 2 Ventilators">
+                                </div>
+                                <div class="form-group w-50">
+                                    <label for="share-req-target">Network Broadcast</label>
+                                    <select id="share-req-target" class="form-control">
+                                        <option value="all">All Partner Hospitals</option>
+                                        <option value="nearest">Nearest 3 Hospitals</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="btn-secondary w-100" id="btn-request-resource"><i class="fa-solid fa-tower-broadcast"></i> Publish Request to Network</button>
+                        </div>
+
+                        <div class="sharing-feed-container">
+                            <h4 class="sub-header">Active Network Requests</h4>
+                            <div class="sharing-requests-list" id="network-sharing-list">
+                                <!-- Dynamic share requests -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Community & Camps -->
+            <div class="view-panel" id="view-community">
+                <div class="two-column-layout">
+                    <!-- Badges & Leaderboard -->
+                    <div class="left-panel glass">
+                        <h3 data-translate="leaderboard">Donor Hall of Fame</h3>
+                        <p class="section-subtitle">Recognizing our outstanding volunteers and life savers.</p>
+                        
+                        <div class="leaderboard-list">
+                            <div class="leaderboard-item gold">
+                                <span class="rank">1</span>
+                                <div class="avatar"><i class="fa-solid fa-award"></i></div>
+                                <div class="info">
+                                    <strong>Sai Krishna V.</strong>
+                                    <span>28 Donations • Life Saver Champion</span>
+                                </div>
+                                <span class="points">5,600 pts</span>
+                            </div>
+                            <div class="leaderboard-item silver">
+                                <span class="rank">2</span>
+                                <div class="avatar"><i class="fa-solid fa-medal"></i></div>
+                                <div class="info">
+                                    <strong>Anusha Reddy</strong>
+                                    <span>16 Donations • Platinum Donor</span>
+                                </div>
+                                <span class="points">3,200 pts</span>
+                            </div>
+                            <div class="leaderboard-item bronze">
+                                <span class="rank">3</span>
+                                <div class="avatar"><i class="fa-solid fa-medal"></i></div>
+                                <div class="info">
+                                    <strong>Rahul Sharma</strong>
+                                    <span>12 Donations • Gold Donor</span>
+                                </div>
+                                <span class="points">2,400 pts</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Blood Donation Camp Scheduler -->
+                    <div class="right-panel glass">
+                        <h3 data-translate="camp_management">Organize / Locate Donation Camps</h3>
+                        
+                        <div class="camp-form-panel mb-4">
+                            <h4 class="sub-header">Schedule New Blood Donation Camp</h4>
+                            <form id="camp-creation-form" class="camp-form">
+                                <div class="form-group">
+                                    <label for="camp-name">Camp Name / Venue</label>
+                                    <input type="text" id="camp-name" class="form-control" placeholder="Vijayawada Metro Plaza Camp" required>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="camp-date">Date</label>
+                                        <input type="date" id="camp-date" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="camp-time">Time</label>
+                                        <input type="time" id="camp-time" class="form-control" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary w-100">Publish Donation Camp</button>
+                            </form>
+                        </div>
+
+                        <div class="active-camps-list-wrapper">
+                            <h4 class="sub-header">Upcoming Donation Camps</h4>
+                            <div id="camps-list-container">
+                                <!-- Dynamic camps injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Digital Health Card -->
+            <div class="view-panel" id="view-health-card">
+                <div class="two-column-layout">
+                    <!-- Digital Emergency Health Card Creator -->
+                    <div class="left-panel glass">
+                        <h3 data-translate="healthcard_editor">Health Card & QR Profile Creator</h3>
+                        <p class="section-subtitle">Generate an emergency medical passport. Hospital staff can instantly scan this QR code to access critical patient information.</p>
+                        
+                        <form id="health-card-form" class="health-card-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hc-name">Full Name</label>
+                                    <input type="text" id="hc-name" class="form-control" value="Rajesh Kumar" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="hc-bg">Blood Group</label>
+                                    <select id="hc-bg" class="form-control" required>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                        <option value="A+">A+</option>
+                                        <option value="B+">B+</option>
+                                        <option value="AB+">AB+</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hc-allergies">Allergies (Comma separated)</label>
+                                    <input type="text" id="hc-allergies" class="form-control" value="Penicillin, Peanuts">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hc-emergency">Emergency Contact (Name & Number)</label>
+                                    <input type="text" id="hc-emergency" class="form-control" value="Sita Devi (Wife) - 9848022338" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="hc-conditions">Chronic Conditions / Medical History</label>
+                                <textarea id="hc-conditions" class="form-control" rows="2">Hypertension (Under medication)</textarea>
+                            </div>
+                            <button type="submit" class="btn-primary w-100"><i class="fa-solid fa-qrcode"></i> Generate Digital Emergency Card</button>
+                        </form>
+                    </div>
+
+                    <!-- Card & QR Code Preview -->
+                    <div class="right-panel glass health-card-preview-container">
+                        <h3 data-translate="card_preview">Preview Emergency Health Card</h3>
+                        
+                        <div class="health-card-layout" id="health-card-graphic">
+                            <div class="card-brand">
+                                <span><i class="fa-solid fa-house-medical"></i> LifeLink+ Emergency ID</span>
+                                <span class="card-blood-type" id="card-display-bg">O+</span>
+                            </div>
+                            <div class="card-body-hc">
+                                <div class="card-details">
+                                    <h2 id="card-display-name">Rajesh Kumar</h2>
+                                    <p><strong>Allergies:</strong> <span id="card-display-allergies">Penicillin, Peanuts</span></p>
+                                    <p><strong>Emergency Contact:</strong> <span id="card-display-emergency">Sita Devi (Wife) - 9848022338</span></p>
+                                    <p><strong>Medical History:</strong> <span id="card-display-conditions">Hypertension (Under medication)</span></p>
+                                </div>
+                                <div class="card-qrcode">
+                                    <!-- QR Code canvas generated via JS -->
+                                    <canvas id="qr-code-canvas"></canvas>
+                                </div>
+                            </div>
+                            <div class="card-footer-hc">
+                                <i class="fa-solid fa-heart-pulse"></i> Scan in Emergency for instant Health records
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Disaster Management Mode -->
+            <div class="view-panel" id="view-disaster-mode">
+                <div class="disaster-alert-header">
+                    <i class="fa-solid fa-triangle-exclamation warning-flash"></i>
+                    <div>
+                        <h2>DISASTER MANAGEMENT COMMAND CENTER</h2>
+                        <p>Activated for mass casualty incidents (floods, earthquakes, major road accidents, cyclones).</p>
+                    </div>
+                    <button class="btn-deactivate" id="btn-deactivate-disaster">Deactivate Disaster Mode</button>
+                </div>
+
+                <div class="two-column-layout mt-4">
+                    <div class="left-panel glass border-alert">
+                        <h3>Disaster Incident Coordinator</h3>
+                        <div class="form-group">
+                            <label for="disaster-type">Active Incident Type</label>
+                            <select id="disaster-type" class="form-control">
+                                <option value="Mass Casualty Accident">Highway Bus Collision (Mass Casualties)</option>
+                                <option value="Cyclone Incident">Cyclone Alert & Evacuation</option>
+                                <option value="Flood Relief">Urban Flooding & Relief Camps</option>
+                            </select>
+                        </div>
+                        <div class="disaster-actions-panel">
+                            <button class="btn-danger-action w-100 mb-3" id="broadcast-mass-notifications">
+                                <i class="fa-solid fa-tower-broadcast"></i> Send Mass Donor & Hospital Notifications
+                            </button>
+                            <button class="btn-warning-action w-100 mb-3" id="optimize-resource-distribution">
+                                <i class="fa-solid fa-route"></i> Optimize Route & Allocate All Available Beds
+                            </button>
+                        </div>
+
+                        <div class="disaster-stats">
+                            <div class="d-stat-box">
+                                <span class="d-num" id="d-total-injured">18</span>
+                                <span class="d-label">In-Transit Casualties</span>
+                            </div>
+                            <div class="d-stat-box">
+                                <span class="d-num text-green" id="d-beds-allocated">12</span>
+                                <span class="d-label">Beds Reserved</span>
+                            </div>
+                            <div class="d-stat-box">
+                                <span class="d-num text-red" id="d-donors-alerted">184</span>
+                                <span class="d-label">Mass Donors Contacted</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="right-panel glass border-alert">
+                        <h3>Evacuation & Resource Map</h3>
+                        <div class="map-card" style="border: none;">
+                            <div id="disaster-map" class="map-container" style="height: 350px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Side Drawer - AI Assistant -->
+        <aside class="ai-assistant-drawer" id="ai-drawer">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-brain"></i> AI Emergency Assistant</h3>
+                <button class="close-drawer" id="close-ai-drawer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages-container">
+                    <div class="message ai">
+                        Hello! I am your LifeLink+ Emergency AI Assistant. I can help you:
+                        <ul>
+                            <li>Analyze blood stock levels</li>
+                            <li>Locate nearest eligible donors on the map</li>
+                            <li>Suggest bed reallocation plans</li>
+                            <li>Answer questions about emergency preparedness</li>
+                        </ul>
+                        How can I assist you right now?
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Type a message or voice command..." autocomplete="off">
+                    <button id="send-chat-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- SOS Warning Fullscreen Overlay -->
+        <div class="sos-overlay-screen" id="sos-overlay">
+            <div class="sos-alert-box">
+                <div class="alert-ring">
+                    <i class="fa-solid fa-radiation pulsing-sos-icon"></i>
+                </div>
+                <h2>ONE-TAP SOS ACTIVATED</h2>
+                <p>Establishing secure link with local emergency responders...</p>
+                <div class="sos-progress-container">
+                    <div class="sos-progress-bar" id="sos-bar"></div>
+                </div>
+                <div class="notified-services">
+                    <div class="service-chip active"><i class="fa-solid fa-droplet"></i> Blood Donors Alerted</div>
+                    <div class="service-chip active"><i class="fa-solid fa-truck-medical"></i> Ambulance Dispatched</div>
+                    <div class="service-chip active"><i class="fa-solid fa-hospital"></i> ICU Rooms Locked</div>
+                    <div class="service-chip active"><i class="fa-solid fa-users"></i> Emergency Contacts Paged</div>
+                </div>
+                <button class="btn-cancel-sos" id="cancel-sos-btn">Deactivate SOS</button>
+            </div>
+        </div>
+
+        <!-- Custom Voice Command Prompt Modal -->
+        <div class="voice-modal" id="voice-modal">
+            <div class="voice-modal-content">
+                <div class="waveform">
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+                <h3>Listening for commands...</h3>
+                <p class="transcript-preview" id="voice-transcript">"Try saying: 'Need O- blood' or 'Activate Disaster Mode'"</p>
+                <button class="btn-close-voice" id="close-voice-modal">Close</button>
+            </div>
+        </div>
+
+        <!-- Broadcast Request Modal -->
+        <div class="broadcast-modal" id="broadcast-modal">
+            <div class="modal-content glass">
+                <div class="modal-header">
+                    <h3>Create Emergency Broadcast</h3>
+                    <button class="close-modal" id="close-broadcast-modal"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="broadcast-form" class="modal-form">
+                    <div class="form-group">
+                        <label for="b-facility">Facility Name</label>
+                        <input type="text" id="b-facility" class="form-control" value="City General Hospital" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="b-details">Emergency Resource details</label>
+                        <textarea id="b-details" class="form-control" placeholder="Urgent requirement for O− blood and 2 ICU beds." required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="b-level">Priority Level</label>
+                            <select id="b-level" class="form-control">
+                                <option value="Medium">Medium Priority</option>
+                                <option value="High">High Priority</option>
+                                <option value="Critical">Critical Priority</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary w-100">Send Alert Broadcast</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Register Hospital Modal -->
+        <div class="broadcast-modal" id="hospital-modal">
+            <div class="modal-content glass">
+                <div class="modal-header">
+                    <h3>Register New Hospital</h3>
+                    <button class="close-modal" id="close-hospital-modal"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="hospital-register-form" class="modal-form">
+                    <div class="form-group">
+                        <label for="h-name">Hospital Name</label>
+                        <input type="text" id="h-name" class="form-control" placeholder="e.g. Care Hospital" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="h-state">State</label>
+                            <select id="h-state" class="form-control" required>
+                                <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                <option value="Telangana">Telangana</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="h-district">District</label>
+                            <select id="h-district" class="form-control" required>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="h-icu">ICU Beds (Avail / Max)</label>
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="number" id="h-icu" class="form-control" min="0" placeholder="Available" required>
+                                <input type="number" id="h-icu-max" class="form-control" min="1" placeholder="Max Capacity" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="h-emergency">Emergency Beds (Avail / Max)</label>
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="number" id="h-emergency" class="form-control" min="0" placeholder="Available" required>
+                                <input type="number" id="h-emergency-max" class="form-control" min="1" placeholder="Max Capacity" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="h-general">General Beds (Avail / Max)</label>
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="number" id="h-general" class="form-control" min="0" placeholder="Available" required>
+                                <input type="number" id="h-general-max" class="form-control" min="1" placeholder="Max Capacity" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary w-100">Register Hospital</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+
+</body>
+</html>
